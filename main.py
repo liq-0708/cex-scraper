@@ -15,19 +15,25 @@ async def main():
         await search_box.fill(search_content)
         await search_box.press("Enter")
         data = []
-        
         while True:
             await page.wait_for_selector("div.search-product-card div.card-title")
             await page.wait_for_selector("div.product-prices p.product-main-price")
-            # print("search done")
+            
             product_name = await page.locator("div.search-product-card div.card-title").all_inner_texts()
             product_price = await page.locator("div.product-prices p.product-main-price").all_inner_texts()
+            product = await page.locator("div.search-product-card div.card-title a").all()
+            product_link = []
+            for link in product:
+                href = await link.get_attribute("href")
+                product_link.append(f"https://my.webuy.com/{href}")
             for x in range(len(product_name)):
                 item = {
                         "product_name": product_name[x],
-                        "price": product_price[x]
+                        "price": product_price[x],
+                        "link": product_link[x]
                                 }
                 data.append(item)
+            #Next page
             next_button = page.locator("a.cx-algolia-pagination-link").filter(has_text=" › ")
             href_value = await next_button.get_attribute("href")
             if href_value == "#":
@@ -43,7 +49,7 @@ async def main():
         file_name = f"webuy_data_{search_content.replace(' ', '_')}.csv"
         file_path = script_dir / file_name
         with open(file_path, "w", newline="", encoding="utf-8") as f:
-            writer = csv.DictWriter(f, fieldnames=["product_name", "price"])
+            writer = csv.DictWriter(f, fieldnames=["product_name", "price", "link"])
             writer.writeheader()
             writer.writerows(data)
         await browser.close()

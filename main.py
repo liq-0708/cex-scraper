@@ -35,14 +35,19 @@ async def main():
                 data.append(item)
             #Next page
             next_button = page.locator("a.cx-algolia-pagination-link").filter(has_text=" › ")
-            href_value = await next_button.get_attribute("href")
-            if href_value == "#":
+            try:
+                await next_button.wait_for(state="visible", timeout=2000)
+                if await next_button.is_visible():
+                    href_value = await next_button.get_attribute("href")
+                    if href_value == "#":
+                        break
+                    else:
+                        old_first_item = await page.locator("div.search-product-card div.card-title").first.inner_text()
+                        await next_button.click()
+                        await page.wait_for_function(f"document.querySelector('div.search-product-card div.card-title').innerText !== '{old_first_item}'")
+                        await page.wait_for_timeout(1000)
+            except Exception:
                 break
-            else:
-                old_first_item = await page.locator("div.search-product-card div.card-title").first.inner_text()
-                await next_button.click()
-                await page.wait_for_function(f"document.querySelector('div.search-product-card div.card-title').innerText !== '{old_first_item}'")
-                await page.wait_for_timeout(1000)
             
         #export to csv
         script_dir = Path(__file__).parent
